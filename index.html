@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Para Helena 💖</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Poppins:wght@300;400;600&family=Fredoka+One&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
+        body { overflow: hidden; background-color: #030107; font-family: 'Poppins', sans-serif; color: #fff; height: 100vh; width: 100vw; }
+        
+        #canvas-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; display: none; }
+        
+        .card-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; z-index: 10; }
+        .pointer-none { pointer-events: none; }
+        
+        .card { 
+            background: linear-gradient(135deg, rgba(16, 10, 24, 0.95), rgba(6, 3, 10, 0.98)); 
+            border: 1px solid rgba(255, 26, 140, 0.4); 
+            border-radius: 20px; 
+            padding: 40px 30px; 
+            width: 88%; 
+            max-width: 340px; 
+            text-align: center; 
+            box-shadow: 0 0 40px rgba(255, 26, 140, 0.25); 
+            pointer-events: auto; 
+            transition: all 0.5s ease; 
+        }
+        
+        .hidden { display: none !important; opacity: 0; }
+        
+        /* Tela de Carregamento */
+        #loading-screen { background-color: #05020a; flex-direction: column; }
+        .loader-title { font-size: 1.3rem; letter-spacing: 2px; margin-bottom: 20px; color: #e2e8f0; font-weight: 300; }
+        .progress-container { width: 70%; max-width: 250px; height: 6px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+        .progress-bar { width: 0%; height: 100%; background: #ff1a8c; box-shadow: 0 0 10px #ff1a8c; transition: width 0.05s linear; }
+        .progress-text { font-size: 1.1rem; color: #ff1a8c; font-weight: 600; }
+
+        h2 { font-family: 'Cinzel', serif; font-size: 2.2rem; margin-bottom: 15px; color: #fff; line-height: 1.2; }
+        .heart-icon { font-size: 3.5rem; margin: 10px 0; animation: heartbeat 1.3s infinite ease-in-out; filter: drop-shadow(0 0 12px #ff2a85); user-select: none; }
+        .sub-text { font-size: 0.85rem; line-height: 1.5; color: #cbd5e1; margin-bottom: 25px; font-weight: 300; }
+        
+        button { 
+            background: linear-gradient(90deg, #ff1a8c, #ff0055);
+            border: none; 
+            color: #fff; 
+            padding: 14px 40px; 
+            font-size: 0.9rem; 
+            border-radius: 25px; 
+            cursor: pointer; 
+            letter-spacing: 2px; 
+            font-weight: 600;
+            box-shadow: 0 0 20px rgba(255, 26, 140, 0.5);
+            transition: all 0.3s ease; 
+            -webkit-tap-highlight-color: transparent;
+        }
+        button:hover { transform: scale(1.05); box-shadow: 0 0 25px rgba(255, 26, 140, 0.7); }
+        
+        /* Zona de Exploração */
+        #universe-exploration { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 5; display: none; }
+        #secret-button-zone { 
+            position: absolute; 
+            top: 50%; 
+            left: 50%; 
+            transform: translate(-50%, -50%) scale(0.1); 
+            opacity: 0; 
+            pointer-events: none; 
+            transition: transform 0.1s ease, opacity 0.3s ease;
+        }
+        #btn-secret {
+            background: linear-gradient(90deg, #eab308, #ff5500);
+            box-shadow: 0 0 30px rgba(234, 179, 8, 0.6);
+            padding: 16px 35px;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+        
+        #zoom-hint {
+            position: absolute;
+            bottom: 40px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.7);
+            letter-spacing: 1px;
+            line-height: 1.6;
+            animation: pulse 2s infinite;
+            pointer-events: none;
+            padding: 0 15px;
+        }
+
+        /* TELA DA FOQUINHA */
+        #seal-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(5, 2, 12, 0.94); z-index: 15;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.6s ease;
+        }
+        #seal-screen.active { opacity: 1; pointer-events: auto; }
+
+        .seal-container { position: relative; width: 200px; height: 180px; margin-bottom: 20px; }
+        .seal-body { width: 130px; height: 100px; background: #cbd5e1; border-radius: 80px 80px 40px 40px; position: absolute; bottom: 20px; left: 35px; box-shadow: inset -10px -10px 0 rgba(0,0,0,0.08); animation: sealFloat 2s infinite ease-in-out; }
+        .seal-head { width: 85px; height: 80px; background: #cbd5e1; border-radius: 50%; position: absolute; top: -45px; left: 22px; box-shadow: inset -5px 3px 0 rgba(0,0,0,0.05); }
+        .seal-eye { width: 10px; height: 10px; background: #0f172a; border-radius: 50%; position: absolute; top: 30px; }
+        .seal-eye.left { left: 22px; } .seal-eye.right { right: 22px; }
+        .seal-blush { width: 14px; height: 8px; background: #ff8da1; border-radius: 50%; position: absolute; top: 40px; }
+        .seal-blush.left { left: 12px; } .seal-blush.right { right: 12px; }
+        .seal-snout { width: 24px; height: 16px; background: #f8fafc; border-radius: 50%; position: absolute; top: 36px; left: 30px; display: flex; justify-content: center; align-items: center; }
+        .seal-nose { width: 10px; height: 7px; background: #0f172a; border-radius: 4px 4px 2px 2px; }
+        .flipper { width: 40px; height: 25px; background: #cbd5e1; position: absolute; border-radius: 50%; }
+        .flipper.left { left: -15px; top: 50px; transform: rotate(-20deg); animation: waveHeart 1s infinite alternate ease-in-out; }
+        .seal-heart { font-size: 2.2rem; position: absolute; top: -25px; left: -10px; animation: heartbeat 0.8s infinite; filter: drop-shadow(0 0 8px #ff0055); }
+        .flipper.right { right: -15px; top: 52px; transform: rotate(20deg); }
+        
+        .sign {
+            position: absolute; right: -85px; top: -45px;
+            background: linear-gradient(135deg, #ffe17d, #fcd34d);
+            border: 3px solid #b45309; border-radius: 12px;
+            padding: 10px 12px; width: 140px; text-align: center;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            transform: rotate(6deg); animation: signTilt 2s infinite alternate ease-in-out;
+        }
+        .sign-text { font-family: 'Fredoka One', cursive; color: #78350f; font-size: 0.72rem; line-height: 1.3; font-weight: bold; }
+
+        /* TELA FOFA DA FOQUINHA E GATINHA */
+        #photo-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(5, 2, 12, 0.96); z-index: 16;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.5s ease;
+        }
+        #photo-screen.active { opacity: 1; pointer-events: auto; }
+
+        .cute-characters-container { display: flex; gap: 60px; margin-bottom: 40px; }
+
+        /* Foquinha 2 */
+        .cute-seal-2-body { width: 100px; height: 80px; background: #cbd5e1; border-radius: 50% 50% 40% 40%; position: relative; animation: sealFloat 2.5s infinite ease-in-out; }
+        .cute-seal-2-head { width: 60px; height: 55px; background: #cbd5e1; border-radius: 50%; position: absolute; top: -30px; left: 20px; }
+        .cute-seal-2-eye { width: 8px; height: 8px; background: #000; border-radius: 50%; position: absolute; top: 20px; }
+        .cute-seal-2-snout { width: 18px; height: 12px; background: #fff; border-radius: 50%; position: absolute; top: 30px; left: 21px; display: flex; justify-content: center; align-items: center; }
+        .cute-seal-2-nose { width: 8px; height: 5px; background: #000; border-radius: 2px; }
+
+        /* GATINHA AJUSTADA (CSS) */
+        .cute-cat-body { width: 90px; height: 80px; background: #fca5a5; border-radius: 40% 40% 40% 40%; position: relative; animation: sealFloat 2.5s infinite alternate ease-in-out; }
+        .cute-cat-head { width: 70px; height: 60px; background: #fca5a5; border-radius: 50%; position: absolute; top: -35px; left: 10px; }
+        .cat-ear-left { position: absolute; top: -20px; left: 5px; border-left: 15px solid transparent; border-right: 15px solid transparent; border-bottom: 25px solid #fca5a5; transform: rotate(-20deg); }
+        .cat-ear-right { position: absolute; top: -20px; right: 5px; border-left: 15px solid transparent; border-right: 15px solid transparent; border-bottom: 25px solid #fca5a5; transform: rotate(20deg); }
+        .cute-cat-eye { width: 8px; height: 8px; background: #000; border-radius: 50%; position: absolute; top: 15px; }
+        .cute-cat-nose { width: 8px; height: 6px; background: #f472b6; border-radius: 50%; position: absolute; top: 28px; left: 31px; }
+
+        /* Balões de gibi */
+        .comic-bubble {
+            position: absolute; background: #fff; border: 3px solid #000;
+            border-radius: 20px; padding: 12px 16px; color: #000;
+            font-family: 'Fredoka One', cursive; font-size: 0.85rem;
+            text-align: center; max-width: 150px; box-shadow: 4px 4px 0 rgba(0,0,0,0.2);
+            animation: bubbleFloat 2.5s infinite ease-in-out;
+            top: -100px;
+        }
+        .comic-bubble::after { content: ''; position: absolute; border-style: solid; display: block; width: 0; bottom: -15px; border-width: 15px 10px 0 10px; border-color: #fff transparent transparent transparent; left: 50%; transform: translateX(-50%); }
+        .comic-bubble::before { content: ''; position: absolute; border-style: solid; display: block; width: 0; bottom: -19px; border-width: 16px 11px 0 11px; border-color: #000 transparent transparent transparent; left: 50%; transform: translateX(-50%); z-index: -1; }
+
+        /* CARD DO TEXTÃO FINAL */
+        .message-card { width: 92% !important; max-width: 380px !important; padding: 35px 25px !important; }
+        .message-card h3 { font-family: 'Cinzel', serif; color: #eab308; margin-bottom: 20px; font-size: 1.8rem; }
+        .message-card p { font-size: 1.05rem !important; line-height: 1.7 !important; margin-bottom: 30px; color: #f1f5f9; font-weight: 400; text-align: center; }
+        
+        .author-text { font-size: 0.75rem; color: #ff1a8c; margin-top: 10px; font-style: italic; font-weight: bold; }
+
+        @keyframes sealFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        @keyframes signTilt { 0% { transform: rotate(4deg); } 100% { transform: rotate(10deg); } }
+        @keyframes waveHeart { 0% { transform: rotate(-15deg); } 100% { transform: rotate(-30deg); } }
+        @keyframes heartbeat { 0% { transform: scale(1); } 30% { transform: scale(1.15); } 60% { transform: scale(1); } }
+        @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.9; } }
+        @keyframes bubbleFloat { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-5px) scale(1.02); } }
+        
+        /* Among Us Animation - ESTILO MELHORADO E CUSTOMIZÁVEL */
+        #amongus-container, #amongus-red-container { position: absolute; left: 50%; transform: translateX(-50%); z-index: 100; pointer-events: none; opacity: 0; display: none;}
+        #amongus-container { top: -200px; }
+        #amongus-red-container { top: -150px; }
+        
+        .amongus { 
+            width: 70px; height: 95px; border-radius: 30px 30px 25px 25px; position: relative;
+            box-shadow: inset -8px -8px 0 rgba(0,0,0,0.15);
+        }
+        /* Backpack */
+        .amongus::before { 
+            content: ''; position: absolute; width: 20px; height: 45px;
+            border-radius: 8px; z-index: -1; left: -10px; top: 35px;
+        }
+        /* Visor */
+        .amongus-visor { 
+            width: 38px; height: 22px; background: linear-gradient(135deg, #bae6fd, #7dd3fc); 
+            border: 3px solid #000; border-radius: 10px 10px 15px 15px; 
+            position: absolute; top: 25px; left: 22px;
+        }
+
+        /* Cores específicas */
+        .amongus-green { background: #22c55e; }
+        .amongus-green::before { background: #15803d; }
+        .amongus-red { background: #ef4444; }
+        .amongus-red::before { background: #b91c1c; }
+
+        .amongus-sign { 
+            position: absolute; left: 50%; transform: translateX(-50%);
+            background: white; color: black; padding: 10px; 
+            border-radius: 15px; text-align: center; font-weight: bold; 
+            opacity: 0; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            border: 2px solid #000; font-family: 'Fredoka One', cursive;
+        }
+        #amongus-container .amongus-sign { top: -75px; width: 160px; }
+        #amongus-red-container .amongus-sign { top: -140px; width: 220px; font-size: 0.85rem; line-height: 1.3;}
+    </style>
+</head>
+<body>
+
+    <div id="loading-screen" class="card-container">
+        <p class="loader-title">Preparando magia...</p>
+        <div class="progress-container">
+            <div id="bar" class="progress-bar"></div>
+        </div>
+        <p id="percent" class="progress-text">0%</p>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div id="start-screen" class="card-container hidden">
+        <div class="card">
+            <h2>Para Helena</h2>
+            <div class="heart-icon">💖</div>
+            <p class="sub-text">Bom dia, meu amor,<br>tenho uma surpresa especial para você...</p>
+            <button id="btn-start">ENTRAR NO UNIVERSO</button>
+        </div>
+    </div>
+
+    <div id="universe-exploration">
+        <div id="zoom-hint">✨ Arraste para girar em 360° ✨<br>Faça gesto de pinça ou use o scroll para dar ZOOM</div>
+        <div id="secret-button-zone">
+            <button id="btn-secret">👉 ABRIR SURPRESA 👈</button>
+        </div>
+    </div>
+
+    <div id="seal-screen">
+        <div class="seal-container">
+            <div class="seal-body">
+                <div class="seal-head">
+                    <div class="seal-eye left"></div>
+                    <div class="seal-eye right"></div>
+                    <div class="seal-blush left"></div>
+                    <div class="seal-blush right"></div>
+                    <div class="seal-snout"><div class="seal-nose"></div></div>
+                </div>
+                <div class="flipper left"><div class="seal-heart">❤️</div></div>
+                <div class="flipper right">
+                    <div class="sign"><p class="sign-text">EU TE AMO INFINITAMENTE PRINCESA</p></div>
+                </div>
+            </div>
+        </div>
+        <button id="btn-seal-continue" style="margin-top: 20px;">AVANÇAR ➔</button>
+    </div>
+
+    <div id="photo-screen">
+        <div class="cute-characters-container">
+            <div style="position:relative;">
+                <div class="comic-bubble">Eu te amo infinitamente, princesa! ❤️</div>
+                <div class="cute-seal-2-body">
+                    <div class="cute-seal-2-head">
+                        <div class="cute-seal-2-eye" style="left:12px;"></div>
+                        <div class="cute-seal-2-eye" style="right:12px;"></div>
+                        <div class="cute-seal-2-snout"><div class="cute-seal-2-nose"></div></div>
+                    </div>
+                </div>
+            </div>
+            <div style="position:relative;">
+                <div class="comic-bubble" style="animation-delay: 0.5s;">E eu também te amo, meu amor! 😜🐾</div>
+                <div class="cute-cat-body">
+                    <div class="cute-cat-head">
+                        <div class="cat-ear-left"></div>
+                        <div class="cat-ear-right"></div>
+                        <div class="cute-cat-eye" style="left:15px;"></div>
+                        <div class="cute-cat-eye" style="right:15px;"></div>
+                        <div class="cute-cat-nose"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button id="btn-photo-continue">VER SURPRESA FINAL ➔</button>
+    </div>
+
+    <div id="message-screen" class="card-container hidden pointer-none">
+        <div id="message-card" class="card message-card">
+            <h3 id="card-title">Minha Princesa</h3>
+            <p id="card-text">Carregando surpresa...</p>
+            <p class="author-text">Feito por Josué para Helena Rezende</p>
+            <button id="btn-next" style="pointer-events: auto;">AVANÇAR ➔</button>
+        </div>
+    </div>
+
+    <div id="amongus-container">
+        <div class="amongus amongus-green">
+            <div class="amongus-visor"></div>
+        </div>
+        <div id="amongus-sign" class="amongus-sign">Você gostou, princesa?</div>
+    </div>
+
+    <div id="amongus-red-container">
+        <div class="amongus amongus-red">
+            <div class="amongus-visor"></div>
+        </div>
+        <div id="amongus-red-sign" class="amongus-sign">Não querendo me gabar, mas eu sei que você gostou MUITO do que eu fiz hehehehe 😉</div>
+    </div>
+
+    <script>
+        const loadingScreen = document.getElementById('loading-screen');
+        const startScreen = document.getElementById('start-screen');
+        const bar = document.getElementById('bar');
+        const percent = document.getElementById('percent');
+        
+        let count = 0;
+        const interval = setInterval(() => {
+            count += Math.floor(Math.random() * 4) + 1;
+            if (count >= 100) {
+                count = 100;
+                clearInterval(interval);
+                setTimeout(() => {
+                    loadingScreen.classList.add('hidden');
+                    startScreen.classList.remove('hidden');
+                }, 400);
+            }
+            bar.style.width = count + '%';
+            percent.innerText = count + '%';
+        }, 45);
+
+        const mensagens = [
+            { 
+                titulo: "Minha Princesa Helena", 
+                texto: "Meu amor, você é a pessoa mais importante do mundo para mim, o meu porto seguro e o motivo de todos os meus sorrisos! Quero que você saiba o quanto é especial e única na minha vida. Eu te amo infinitamente Helena, mais do que tudo no universo, minha linda, perfeita e maravilhosa! Quero estar ao seu lado pra sempre!💖" 
+            }
+        ];
+
+        const textosOrbitando = ["HELENA", "PRINCESA", "TE AMO", "MINHA VIDA", "PERFEITA", "MARAVILHOSA", "MEU GRUDINHO", "DONA DE MIM", "MEU SOL", "MINHA CALMA"];
+
+        let cena, camera, renderizador, sistemaParticulas, planetaCentral;
+        let objetosFlutuantes = []; 
+        const numParticulas = 4000; 
+        let formatoCoracao = false;
+        let posicoesPlaneta = [];
+        let posicoesCoracao = [];
+        
+        let explodindo = false;
+        let velocidadeExplosao = [];
+        let zoomOutAtivo = false;
+
+        let raioCamera = 350; 
+        let thetaCamera = 0;   
+        let phiCamera = Math.PI / 2; 
+        
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let touchStartDist = 0;
+
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+            container.style.display = 'block';
+            cena = new THREE.Scene();
+            
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
+            atualizarPosicaoCamera();
+
+            renderizador = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderizador.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderizador.domElement);
+
+            const geometriaPlaneta = new THREE.SphereGeometry(7, 32, 32);
+            const materialPlaneta = new THREE.MeshBasicMaterial({ color: 0x11052c });
+            planetaCentral = new THREE.Mesh(geometriaPlaneta, materialPlaneta);
+            cena.add(planetaCentral);
+
+            const geometriaBrilho = new THREE.SphereGeometry(7.3, 32, 32);
+            const materialBrilho = new THREE.MeshBasicMaterial({ color: 0xff1a8c, transparent: true, opacity: 0.35 });
+            const planetaBrilho = new THREE.Mesh(geometriaBrilho, materialBrilho);
+            planetaCentral.add(planetaBrilho);
+
+            const geometria = new THREE.BufferGeometry();
+            const posicoesAtuais = new Float32Array(numParticulas * 3);
+            const coresAtuais = new Float32Array(numParticulas * 3);
+
+            for (let i = 0; i < numParticulas; i++) {
+                const r = Math.pow(Math.random(), 2) * 55 + 10; 
+                const theta = i * 0.15 + (r * 0.06);
+                const gx = Math.cos(theta) * r + (Math.random() - 0.5) * 3;
+                const gy = (Math.random() - 0.5) * (1.2 + r * 0.03);
+                const gz = Math.sin(theta) * r + (Math.random() - 0.5) * 3;
+                posicoesPlaneta.push(gx, gy, gz);
+
+                const t = Math.random() * Math.PI * 2;
+                const cx = 2.2 * (16 * Math.pow(Math.sin(t), 3));
+                const cy = 2.2 * (13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+                const cz = (Math.random() - 0.5) * 14;
+                posicoesCoracao.push(cx, cy, cz);
+
+                posicoesAtuais[i*3] = gx;
+                posicoesAtuais[i*3+1] = gy;
+                posicoesAtuais[i*3+2] = gz;
+
+                const anguloAlvo = Math.random() * Math.PI * 2;
+                const elevacaoAlvo = Math.acos((Math.random() * 2) - 1);
+                const velocidadeMudar = 1.8 + Math.random() * 2.5; 
+                
+                velocidadeExplosao.push(
+                    Math.sin(elevacaoAlvo) * Math.cos(anguloAlvo) * velocidadeMudar,
+                    Math.cos(elevacaoAlvo) * velocidadeMudar,
+                    Math.sin(elevacaoAlvo) * Math.sin(anguloAlvo) * velocidadeMudar
+                );
+            }
+
+            geometria.setAttribute('position', new THREE.BufferAttribute(posicoesAtuais, 3));
+            geometria.setAttribute('color', new THREE.BufferAttribute(coresAtuais, 3));
+
+            const materialPonto = new THREE.PointsMaterial({
+                size: 0.9,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.95,
+                blending: THREE.AdditiveBlending
+            });
+
+            sistemaParticulas = new THREE.Points(geometria, materialPonto);
+            cena.add(sistemaParticulas);
+
+            textosOrbitando.forEach((texto, index) => {
+                const canvasText = document.createElement('canvas');
+                const ctx = canvasText.getContext('2d');
+                canvasText.width = 256; canvasText.height = 64;
+                ctx.font = 'bold 24px Arial';
+                ctx.fillStyle = '#ff2a85'; 
+                ctx.textAlign = 'center';
+                ctx.fillText(texto, 128, 40);
+
+                const textura = new THREE.CanvasTexture(canvasText);
+                const mat = new THREE.SpriteMaterial({ map: textura, transparent: true });
+                const sprite = new THREE.Sprite(mat);
+                
+                const angulo = (index / textosOrbitando.length) * Math.PI * 2;
+                sprite.position.set(Math.cos(angulo) * 38, (Math.random() - 0.5) * 8, Math.sin(angulo) * 38);
+                sprite.scale.set(15, 3.75, 1);
+                sprite.userData = { angulo: angulo, raio: 36 + Math.random() * 8, velocidade: 0.006 };
+                
+                cena.add(sprite);
+                objetosFlutuantes.push(sprite);
+            });
+
+            window.addEventListener('mousedown', handleMouseDown);
+            window.addEventListener('mousemove', handleMouseMove);
+            window.addEventListener('mouseup', () => isDragging = false);
+            window.addEventListener('wheel', handleWheel, { passive: false });
+            window.addEventListener('touchstart', handleTouchStart, { passive: false });
+            window.addEventListener('touchmove', handleTouchMove, { passive: false });
+            window.addEventListener('touchend', () => isDragging = false);
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        function atualizarPosicaoCamera() {
+            camera.position.x = raioCamera * Math.sin(phiCamera) * Math.sin(thetaCamera);
+            camera.position.y = raioCamera * Math.cos(phiCamera);
+            camera.position.z = raioCamera * Math.sin(phiCamera) * Math.cos(thetaCamera);
+            camera.lookAt(0, 0, 0);
+        }
+
+        function modificarZoom(delta) {
+            if (explodindo || document.getElementById('seal-screen').classList.contains('active') || document.getElementById('photo-screen').classList.contains('active')) return;
+            raioCamera = Math.max(45, Math.min(350, raioCamera + delta));
+            atualizarPosicaoCamera();
+
+            const secretZone = document.getElementById('secret-button-zone');
+            if (raioCamera <= 85) { 
+                const progresso = (85 - raioCamera) / 40;
+                secretZone.style.opacity = Math.min(1, progresso);
+                secretZone.style.transform = `translate(-50%, -50%) scale(${0.5 + Math.min(1, progresso) * 0.5})`;
+                secretZone.style.pointerEvents = 'auto';
+            } else {
+                secretZone.style.opacity = 0;
+                secretZone.style.transform = 'translate(-50%, -50%) scale(0.1)';
+                secretZone.style.pointerEvents = 'none';
+            }
+        }
+
+        function handleMouseDown(e) {
+            if (explodindo || e.target.tagName === 'BUTTON' || document.getElementById('seal-screen').classList.contains('active') || document.getElementById('photo-screen').classList.contains('active')) return;
+            isDragging = true;
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        }
+
+        function handleMouseMove(e) {
+            if (!isDragging || explodindo) return;
+            const deltaX = e.clientX - previousMousePosition.x;
+            const deltaY = e.clientY - previousMousePosition.y;
+            thetaCamera -= deltaX * 0.005;
+            phiCamera = Math.max(0.1, Math.min(Math.PI - 0.1, phiCamera - deltaY * 0.005));
+            atualizarPosicaoCamera();
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        }
+
+        function handleWheel(e) {
+            if (explodindo || document.getElementById('seal-screen').classList.contains('active') || document.getElementById('photo-screen').classList.contains('active')) return;
+            e.preventDefault();
+            modificarZoom(e.deltaY * 0.4);
+        }
+
+        function handleTouchStart(e) {
+            if (explodindo || document.getElementById('seal-screen').classList.contains('active') || document.getElementById('photo-screen').classList.contains('active')) return;
+            if (e.touches.length === 1) {
+                isDragging = true;
+                previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            } else if (e.touches.length === 2) {
+                isDragging = false;
+                touchStartDist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
+            }
+        }
+
+        function handleTouchMove(e) {
+            if (explodindo || document.getElementById('seal-screen').classList.contains('active') || document.getElementById('photo-screen').classList.contains('active')) return;
+            if (e.touches.length === 1 && isDragging) {
+                e.preventDefault();
+                const deltaX = e.touches[0].clientX - previousMousePosition.x;
+                const deltaY = e.touches[0].clientY - previousMousePosition.y;
+                thetaCamera -= deltaX * 0.008;
+                phiCamera = Math.max(0.1, Math.min(Math.PI - 0.1, phiCamera - deltaY * 0.008));
+                atualizarPosicaoCamera();
+                previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            } else if (e.touches.length === 2) {
+                e.preventDefault();
+                const dist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
+                const delta = (touchStartDist - dist) * 0.7;
+                modificarZoom(delta);
+                touchStartDist = dist;
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderizador.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animar() {
+            requestAnimationFrame(animar);
+            if (!sistemaParticulas) return;
+            
+            const posicoes = sistemaParticulas.geometry.attributes.position.array;
+            const cores = sistemaParticulas.geometry.attributes.color.array;
+            
+            if (zoomOutAtivo) {
+                raioCamera += (480 - raioCamera) * 0.08; 
+                atualizarPosicaoCamera();
+            }
+
+            if (explodindo) {
+                sistemaParticulas.material.opacity -= 0.015;
+                if(planetaCentral) planetaCentral.scale.multiplyScalar(0.85);
+
+                for (let i = 0; i < numParticulas; i++) {
+                    const i3 = i * 3;
+                    posicoes[i3] += velocidadeExplosao[i3];
+                    posicoes[i3+1] += velocidadeExplosao[i3+1];
+                    posicoes[i3+2] += velocidadeExplosao[i3+2];
+                }
+                
+                objetosFlutuantes.forEach(obj => {
+                    obj.position.x *= 1.05;
+                    obj.position.y *= 1.05;
+                    obj.position.z *= 1.05;
+                    obj.material.opacity -= 0.02;
+                });
+            } else {
+                sistemaParticulas.rotation.y += 0.0015;
+                if(planetaCentral) planetaCentral.rotation.y -= 0.003;
+
+                const tempo = Date.now() * 0.001;
+                let r_wave, g_wave, b_wave;
+
+                if (formatoCoracao) {
+                    r_wave = Math.sin(tempo) * 0.3 + 0.7;
+                    g_wave = Math.cos(tempo) * 0.1 + 0.1;
+                    b_wave = Math.sin(tempo * 1.2) * 0.2 + 0.5;
+                    if(planetaCentral) planetaCentral.scale.set(0.001, 0.001, 0.001);
+                } else {
+                    r_wave = 0.95; g_wave = 0.75; b_wave = 0.3;
+                    if(planetaCentral) planetaCentral.scale.set(1, 1, 1);
+                }
+
+                for (let i = 0; i < numParticulas; i++) {
+                    const i3 = i * 3;
+                    const targetX = formatoCoracao ? posicoesCoracao[i3] : posicoesPlaneta[i3];
+                    const targetY = formatoCoracao ? posicoesCoracao[i3+1] : posicoesPlaneta[i3+1];
+                    const targetZ = formatoCoracao ? posicoesCoracao[i3+2] : posicoesPlaneta[i3+2];
+                    
+                    posicoes[i3] += (targetX - posicoes[i3]) * 0.05;
+                    posicoes[i3+1] += (targetY - posicoes[i3+1]) * 0.05;
+                    posicoes[i3+2] += (targetZ - posicoes[i3+2]) * 0.05;
+
+                    const distCentro = Math.sqrt(posicoes[i3]*posicoes[i3] + posicoes[i3+1]*posicoes[i3+1]);
+                    if(!formatoCoracao && distCentro < 16) {
+                        cores[i3] += (1.0 - cores[i3]) * 0.05;
+                        cores[i3+1] += (0.2 - cores[i3+1]) * 0.05;
+                        cores[i3+2] += (0.6 - cores[i3+2]) * 0.05;
+                    } else {
+                        cores[i3] += (r_wave - cores[i3]) * 0.05;
+                        cores[i3+1] += (g_wave - cores[i3+1]) * 0.05;
+                        cores[i3+2] += (b_wave - cores[i3+2]) * 0.05;
+                    }
+                }
+
+                objetosFlutuantes.forEach(obj => {
+                    obj.userData.angulo += obj.userData.velocidade;
+                    obj.position.x = Math.cos(obj.userData.angulo) * obj.userData.raio;
+                    obj.position.z = Math.sin(obj.userData.angulo) * obj.userData.raio;
+                    
+                    if(formatoCoracao) {
+                        obj.material.color.setHex(0xffffff);
+                    } else {
+                        obj.material.color.setHex(0xff2a85);
+                    }
+                });
+            }
+
+            sistemaParticulas.geometry.attributes.position.needsUpdate = true;
+            sistemaParticulas.geometry.attributes.color.needsUpdate = true;
+            renderizador.render(cena, camera);
+        }
+
+        const telaInicio = document.getElementById('start-screen');
+        const zonaExploracao = document.getElementById('universe-exploration');
+        const telaFoquinha = document.getElementById('seal-screen');
+        const telaFoto = document.getElementById('photo-screen');
+        const telaMensagem = document.getElementById('message-screen');
+        const tituloCard = document.getElementById('card-title');
+        const textoCard = document.getElementById('card-text');
+        
+        const btnIniciar = document.getElementById('btn-start');
+        const btnSegredo = document.getElementById('btn-secret');
+        const btnFoquinhaContinuar = document.getElementById('btn-seal-continue');
+        const btnFotoContinuar = document.getElementById('btn-photo-continue');
+        const btnProximo = document.getElementById('btn-next');
+
+        function agirBotaoIniciar(e) {
+            if(e) e.preventDefault();
+            init3D();
+            animar();
+            telaInicio.classList.add('hidden');
+            zonaExploracao.style.display = 'block';
+        }
+
+        function agirBotaoSegredo(e) {
+            if(e) e.preventDefault();
+            document.getElementById('secret-button-zone').style.opacity = 0;
+            document.getElementById('secret-button-zone').style.pointerEvents = 'none';
+            
+            zoomOutAtivo = true;
+            explodindo = true;
+
+            setTimeout(() => {
+                zonaExploracao.style.display = 'none';
+                telaFoquinha.classList.add('active');
+                zoomOutAtivo = false;
+            }, 1200);
+        }
+
+        function agirBotaoFoquinhaContinuar(e) {
+            if(e) e.preventDefault();
+            telaFoquinha.classList.remove('active');
+            telaFoto.classList.add('active');
+        }
+
+        function agirBotaoFotoContinuar(e) {
+            if(e) e.preventDefault();
+            telaFoto.classList.remove('active');
+            
+            explodindo = false;
+            formatoCoracao = true; 
+            sistemaParticulas.material.opacity = 0.95;
+            
+            raioCamera = 160; 
+            atualizarPosicaoCamera();
+            
+            const posis = sistemaParticulas.geometry.attributes.position.array;
+            for(let i=0; i<numParticulas*3; i++) { posis[i] = 0; }
+            
+            objetosFlutuantes.forEach(obj => { 
+                obj.material.opacity = 1; 
+                obj.position.set(0,0,0);
+            });
+
+            telaMensagem.classList.remove('hidden');
+            tituloCard.innerText = mensagens[0].titulo;
+            textoCard.innerText = mensagens[0].texto;
+        }
+
+        function agirBotaoProximo(e) {
+            if(e) e.preventDefault();
+            telaMensagem.classList.add('hidden');
+            
+            // Inicia animação Among Us Green
+            const auCont = document.getElementById('amongus-container');
+            const auSign = document.getElementById('amongus-sign');
+            const auRedCont = document.getElementById('amongus-red-container');
+            
+            auCont.style.display = 'block';
+            auCont.style.opacity = 1;
+            auCont.style.transition = 'transform 2s linear';
+            auCont.style.transform = 'translateX(-50%) translateY(120vh)';
+            
+            setTimeout(() => {
+                auCont.style.transition = 'transform 1s ease';
+                auCont.style.transform = 'translateX(-50%) translateY(50vh)';
+                
+                setTimeout(() => {
+                    auSign.style.opacity = 1;
+                    
+                    setTimeout(() => {
+                        auSign.style.opacity = 0;
+                        auCont.style.transition = 'transform 1s ease-in';
+                        auCont.style.transform = 'translateX(100vw) translateY(50vh)';
+                        
+                        setTimeout(() => {
+                            auCont.style.display = 'none';
+                            auCont.style.opacity = 0;
+                            
+                            // Inicia animação Among Us Red
+                            auRedCont.style.display = 'block';
+                            auRedCont.style.opacity = 1;
+                            auRedCont.style.transition = 'none';
+                            auRedCont.style.transform = 'translateX(-50vw) translateY(0vh)'; // Inicia fora à esquerda
+                            
+                            setTimeout(() => {
+                                // Zigue-zague descendo
+                                auRedCont.style.transition = 'transform 3s ease-in-out';
+                                auRedCont.style.transform = 'translateX(-20vw) translateY(30vh)'; // Primeiro ponto
+                                
+                                setTimeout(() => {
+                                    auRedCont.style.transform = 'translateX(-50%) translateY(50vh)'; // Para no meio
+                                    
+                                    setTimeout(() => {
+                                        // Mostra a placa do Red
+                                        document.getElementById('amongus-red-sign').style.opacity = 1;
+                                        
+                                        setTimeout(() => {
+                                            // Esconde a placa e Red corre para baixo
+                                            document.getElementById('amongus-red-sign').style.opacity = 0;
+                                            auRedCont.style.transition = 'transform 1.5s ease-in';
+                                            auRedCont.style.transform = 'translateX(-50%) translateY(150vh)'; // Corre para baixo
+                                            
+                                            setTimeout(() => {
+                                                auRedCont.style.display = 'none';
+                                                auRedCont.style.opacity = 0;
+                                            }, 1500);
+                                        }, 7000); // Tempo da placa
+                                    }, 3000); // Tempo para parar no meio
+                                }, 1500); // Zigue-zague ponto 2
+                            }, 100); // Delay inicial Red
+                        }, 1000); // Fim animação Green
+                    }, 3000); // Tempo da placa Green
+                }, 1000); // Tempo para parar no meio Green
+            }, 2000); // Zigue-zague Green
+        }
+
+        btnIniciar.addEventListener('click', agirBotaoIniciar);
+        btnIniciar.addEventListener('touchstart', agirBotaoIniciar, {passive: false});
+
+        btnSegredo.addEventListener('click', agirBotaoSegredo);
+        btnSegredo.addEventListener('touchstart', agirBotaoSegredo, {passive: false});
+
+        btnFoquinhaContinuar.addEventListener('click', agirBotaoFoquinhaContinuar);
+        btnFoquinhaContinuar.addEventListener('touchstart', agirBotaoFoquinhaContinuar, {passive: false});
+
+        btnFotoContinuar.addEventListener('click', agirBotaoFotoContinuar);
+        btnFotoContinuar.addEventListener('touchstart', agirBotaoFotoContinuar, {passive: false});
+
+        btnProximo.addEventListener('click', agirBotaoProximo);
+        btnProximo.addEventListener('touchstart', agirBotaoProximo, {passive: false});
+    </script>
+</body>
+</html>
